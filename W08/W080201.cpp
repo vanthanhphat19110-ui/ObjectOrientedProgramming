@@ -3,6 +3,8 @@
 #include <string>
 using namespace std;
 
+/* AI declaration: Sinh viên không sử dụng AI trong quá trình làm bài tập này. */
+
 class Date
 {
 private:
