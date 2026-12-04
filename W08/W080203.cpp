@@ -5,21 +5,111 @@
 using namespace std;
 
 // Abstract class.
+class NumberFormatter
+{
+public:
+    // Virtual destructor.
+    virtual ~NumberFormatter() {}
+
+    // Pure virtual function.
+    virtual string formatNumber(long long number) const = 0;
+};
+
+class ThousandSeparatorFormatter : public NumberFormatter
+{
+private:
+    char separator;
+
+public:
+    // Constructor.
+    ThousandSeparatorFormatter(char separator) : separator(separator) {}
+
+    // Virtual destructor.
+    virtual ~ThousandSeparatorFormatter() {}
+
+    // Override pure virtual function.
+    string formatNumber(long long number) const override
+    {
+        if (number == 0)
+            return "0";
+
+        bool isNegative = false;
+        if (number < 0)
+        {
+            number = -number;
+            isNegative = true;
+        }
+
+        string inputNumber = to_string(number);
+        string outputNumber = "";
+        int countDigits = 0;
+
+        for (int i = inputNumber.size() - 1; i >= 0; i--)
+        {
+            outputNumber = inputNumber[i] + outputNumber;
+            countDigits++;
+            if (countDigits == 3 && i != 0)
+            {
+                outputNumber = separator + outputNumber;
+                countDigits = 0;
+            }
+        }
+
+        if (isNegative)
+            outputNumber = "-" + outputNumber;
+
+        return outputNumber;
+    }
+};
+
+class DotFormatter : public ThousandSeparatorFormatter
+{
+public:
+    // Constructor.
+    DotFormatter() : ThousandSeparatorFormatter('.') {};
+
+    // Destructor.
+    ~DotFormatter() {}
+};
+
+class CommaFormatter : public ThousandSeparatorFormatter
+{
+public:
+    // Constructor.
+    CommaFormatter() : ThousandSeparatorFormatter(',') {}
+
+    // Destructor.
+    ~CommaFormatter() {}
+};
+
+// Abstract class.
 class Project
 {
 protected:
     string projectName;
+    NumberFormatter *formatter;
 
 public:
     // Constructor.
-    Project(const string &projectName) : projectName(projectName) {}
+    Project(const string &projectName, NumberFormatter *formatter = nullptr) : projectName(projectName), formatter(formatter) {}
 
     // Virtual destructor.
     virtual ~Project() {}
 
+    // Setter.
+    void setFormatter(NumberFormatter *formatter) { this->formatter = formatter; }
+
     // Pure virtual functions.
     virtual long long grantMoney() const = 0;
     virtual void print() const = 0;
+
+    // Method.
+    string formatMoney(long long money) const
+    {
+        if (formatter == nullptr)
+            return to_string(money);
+        return formatter->formatNumber(money);
+    }
 };
 
 class Idea : public Project
@@ -30,7 +120,7 @@ private:
 
 public:
     // Constructor.
-    Idea(const string &projectName, int developingMonth) : Project(projectName), developingMonth(developingMonth) {}
+    Idea(const string &projectName, int developingMonth, NumberFormatter *formatter = nullptr) : Project(projectName, formatter), developingMonth(developingMonth) {}
 
     // Destructor.
     ~Idea() {}
@@ -42,7 +132,7 @@ public:
     {
         cout << "Ý tưởng: " << projectName << ". "
              << "Phát triển: " << developingMonth << " tháng. "
-             << "Kinh phí: " << grantMoney();
+             << "Kinh phí: " << formatMoney(grantMoney());
     }
 };
 
@@ -54,7 +144,7 @@ private:
 
 public:
     // Constructor.
-    Mvp(const string &projectName, int runningMonth, int marketingMonth) : Project(projectName), runningMonth(runningMonth), marketingMonth(marketingMonth) {}
+    Mvp(const string &projectName, int runningMonth, int marketingMonth, NumberFormatter *formatter = nullptr) : Project(projectName, formatter), runningMonth(runningMonth), marketingMonth(marketingMonth) {}
 
     // Destructor.
     ~Mvp() {}
@@ -67,7 +157,7 @@ public:
         cout << "Sản phẩm: " << projectName << ". "
              << "Vận hành: " << runningMonth << " tháng. "
              << "Marketing: " << marketingMonth << " tháng. "
-             << "Kinh phí: " << grantMoney();
+             << "Kinh phí: " << formatMoney(grantMoney());
     }
 };
 
@@ -77,13 +167,17 @@ int main()
     SetConsoleOutputCP(65001);
     SetConsoleCP(65001);
 
+    // Khởi tạo hai bộ định dạng số.
+    NumberFormatter *dotFormatter = new DotFormatter();
+    NumberFormatter *commaFormatter = new CommaFormatter();
+
     cout << "Chương trình hỗ trợ Hackathon của AlphaTech tháng 06/2023.\n";
     vector<Project *> projects = {
-        new Idea("SuperTech", 6),
-        new Mvp("FutureCar", 6, 3),
-        new Idea("VirtualHouse", 7),
-        new Idea("NightVision", 4),
-        new Mvp("SmartKey", 4, 5)};
+        new Idea("SuperTech", 6, dotFormatter),
+        new Mvp("FutureCar", 6, 3, dotFormatter),
+        new Idea("VirtualHouse", 7, dotFormatter),
+        new Idea("NightVision", 4, dotFormatter),
+        new Mvp("SmartKey", 4, 5, dotFormatter)};
 
     cout << "Số dự án: " << projects.size() << ".\n";
     int sum = 0;
@@ -95,7 +189,14 @@ int main()
         cout << ".\n";
     }
 
-    cout << "Tổng tiền tài trợ: " << sum << ".\n";
+    cout << "Tổng tiền tài trợ: " << dotFormatter->formatNumber(sum) << ".\n";
+
+    // Dọn dẹp bộ nhớ.
+    for (Project *p : projects)
+        delete p;
+    projects.clear();
+    delete dotFormatter;
+    delete commaFormatter;
 
     return 0;
 }
