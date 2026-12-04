@@ -83,21 +83,69 @@ public:
 };
 
 // Abstract class.
+class CurrencyFormatter
+{
+public:
+    // Virtual destructor.
+    virtual ~CurrencyFormatter() {}
+
+    // Pure virtual function.
+    virtual string formatCurrency(long long money) const = 0;
+};
+
+class VNDFormatter : public CurrencyFormatter
+{
+private:
+    DotFormatter dotFormatter;
+
+public:
+    // Constructor.
+    VNDFormatter() : dotFormatter() {}
+
+    // Destructor.
+    ~VNDFormatter() {}
+
+    // Override pure virtual function.
+    string formatCurrency(long long money) const override { return dotFormatter.formatNumber(money) + " VND"; }
+};
+
+class USDFormatter : public CurrencyFormatter
+{
+private:
+    CommaFormatter commaFormatter;
+    double exchangeRate;
+
+public:
+    // Constructor.
+    USDFormatter(double exchangeRate = 1.0) : commaFormatter(), exchangeRate(exchangeRate) {}
+
+    // Destructor.
+    ~USDFormatter() {}
+
+    // Override pure virtual function.
+    string formatCurrency(long long money) const override
+    {
+        long long convertedMoney = static_cast<long long>(money / exchangeRate);
+        return "$ " + commaFormatter.formatNumber(convertedMoney);
+    }
+};
+
+// Abstract class.
 class Project
 {
 protected:
     string projectName;
-    NumberFormatter *formatter;
+    CurrencyFormatter *currencyFormatter;
 
 public:
     // Constructor.
-    Project(const string &projectName, NumberFormatter *formatter = nullptr) : projectName(projectName), formatter(formatter) {}
+    Project(const string &projectName, CurrencyFormatter *currencyFormatter = nullptr) : projectName(projectName), currencyFormatter(currencyFormatter) {}
 
     // Virtual destructor.
     virtual ~Project() {}
 
     // Setter.
-    void setFormatter(NumberFormatter *formatter) { this->formatter = formatter; }
+    void setCurrencyFormatter(CurrencyFormatter *currencyFormatter) { this->currencyFormatter = currencyFormatter; }
 
     // Pure virtual functions.
     virtual long long grantMoney() const = 0;
@@ -106,9 +154,9 @@ public:
     // Method.
     string formatMoney(long long money) const
     {
-        if (formatter == nullptr)
+        if (currencyFormatter == nullptr)
             return to_string(money);
-        return formatter->formatNumber(money);
+        return currencyFormatter->formatCurrency(money);
     }
 };
 
@@ -120,7 +168,7 @@ private:
 
 public:
     // Constructor.
-    Idea(const string &projectName, int developingMonth, NumberFormatter *formatter = nullptr) : Project(projectName, formatter), developingMonth(developingMonth) {}
+    Idea(const string &projectName, int developingMonth, CurrencyFormatter *currencyFormatter = nullptr) : Project(projectName, currencyFormatter), developingMonth(developingMonth) {}
 
     // Destructor.
     ~Idea() {}
@@ -144,7 +192,7 @@ private:
 
 public:
     // Constructor.
-    Mvp(const string &projectName, int runningMonth, int marketingMonth, NumberFormatter *formatter = nullptr) : Project(projectName, formatter), runningMonth(runningMonth), marketingMonth(marketingMonth) {}
+    Mvp(const string &projectName, int runningMonth, int marketingMonth, CurrencyFormatter *currencyFormatter = nullptr) : Project(projectName, currencyFormatter), runningMonth(runningMonth), marketingMonth(marketingMonth) {}
 
     // Destructor.
     ~Mvp() {}
@@ -167,36 +215,61 @@ int main()
     SetConsoleOutputCP(65001);
     SetConsoleCP(65001);
 
-    // Khởi tạo hai bộ định dạng số.
-    NumberFormatter *dotFormatter = new DotFormatter();
-    NumberFormatter *commaFormatter = new CommaFormatter();
+    // Khởi tạo các bộ định dạng tiền tệ.
+    CurrencyFormatter *VietnameseFormatter = new VNDFormatter();
+    CurrencyFormatter *USADirectFormatter = new USDFormatter();
+    CurrencyFormatter *USAConvertedFormatter = new USDFormatter(25000);
 
-    cout << "Chương trình hỗ trợ Hackathon của AlphaTech tháng 06/2023.\n";
     vector<Project *> projects = {
-        new Idea("SuperTech", 6, dotFormatter),
-        new Mvp("FutureCar", 6, 3, dotFormatter),
-        new Idea("VirtualHouse", 7, dotFormatter),
-        new Idea("NightVision", 4, dotFormatter),
-        new Mvp("SmartKey", 4, 5, dotFormatter)};
+        new Idea("SuperTech", 6, VietnameseFormatter),
+        new Mvp("FutureCar", 6, 3, VietnameseFormatter),
+        new Idea("VirtualHouse", 7, VietnameseFormatter),
+        new Idea("NightVision", 4, VietnameseFormatter),
+        new Mvp("SmartKey", 4, 5, VietnameseFormatter)};
 
-    cout << "Số dự án: " << projects.size() << ".\n";
-    int sum = 0;
+    long long sum = 0;
+    for (Project *p : projects)
+        sum += p->grantMoney();
+
+    // 01. Hiển thị tiền tệ Việt Nam (VND).
+    cout << "=== 01. TIỀN TỆ VIỆT NAM (VND) ===\n";
     for (int i = 0; i < projects.size(); i++)
     {
-        sum += projects[i]->grantMoney();
         cout << i + 1 << ". ";
         projects[i]->print();
         cout << ".\n";
     }
+    cout << "Tổng tiền tài trợ: " << VietnameseFormatter->formatCurrency(sum) << ".\n\n";
 
-    cout << "Tổng tiền tài trợ: " << dotFormatter->formatNumber(sum) << ".\n";
+    // 02. Hiển thị tiền tệ Mỹ (USD - không quy đổi tỷ giá).
+    cout << "=== 02. TIỀN TỆ MỸ (USD - KHÔNG QUY ĐỔI TỶ GIÁ) ===\n";
+    for (int i = 0; i < projects.size(); i++)
+    {
+        projects[i]->setCurrencyFormatter(USADirectFormatter);
+        cout << i + 1 << ". ";
+        projects[i]->print();
+        cout << ".\n";
+    }
+    cout << "Tổng tiền tài trợ: " << USADirectFormatter->formatCurrency(sum) << ".\n\n";
 
-    // Dọn dẹp bộ nhớ.
+    // 03. Hiển thị tiền tệ Mỹ (USD - có quy đổi tỷ giá: 01 USD = 25,000 VND).
+    cout << "=== 03. TIỀN TỆ MỸ (USD - CÓ QUY ĐỔI TỶ GIÁ: 01 USD = 25,000 VND) ===\n";
+    for (int i = 0; i < projects.size(); i++)
+    {
+        projects[i]->setCurrencyFormatter(USAConvertedFormatter);
+        cout << i + 1 << ". ";
+        projects[i]->print();
+        cout << ".\n";
+    }
+    cout << "Tổng tiền tài trợ: " << USAConvertedFormatter->formatCurrency(sum) << ".\n";
+
+    // Giải phóng bộ nhớ.
     for (Project *p : projects)
         delete p;
     projects.clear();
-    delete dotFormatter;
-    delete commaFormatter;
+    delete VietnameseFormatter;
+    delete USADirectFormatter;
+    delete USAConvertedFormatter;
 
     return 0;
 }
