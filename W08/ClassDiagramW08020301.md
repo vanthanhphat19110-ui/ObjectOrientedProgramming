@@ -28,6 +28,6 @@ classDiagram
         +void print() const
     }
 
-    Project <|-- Idea : inheritance
-    Project <|-- Mvp : inheritance
+    Project <|-- Idea : inherits
+    Project <|-- Mvp : inherits
 ```
