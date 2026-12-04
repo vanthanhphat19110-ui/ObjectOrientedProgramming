@@ -26,7 +26,7 @@ class Idea : public Project
 {
 private:
     int developingMonth;
-    static const long long MONTHLY_GRANDTED_MONEY = 20000000;
+    static const long long MONTHLY_GRANTED_MONEY = 20000000;
 
 public:
     // Constructor.
@@ -36,7 +36,7 @@ public:
     ~Idea() {}
 
     // Override pure virtual functions.
-    long long grantMoney() const override { return developingMonth * MONTHLY_GRANDTED_MONEY; }
+    long long grantMoney() const override { return developingMonth * MONTHLY_GRANTED_MONEY; }
 
     void print() const override
     {
@@ -50,7 +50,7 @@ class Mvp : public Project
 {
 private:
     int runningMonth, marketingMonth;
-    static const long long MONTHLY_GRANDTED_MONEY = 15000000;
+    static const long long MONTHLY_GRANTED_MONEY = 15000000;
 
 public:
     // Constructor.
@@ -60,7 +60,7 @@ public:
     ~Mvp() {}
 
     // Override pure virtual functions.
-    long long grantMoney() const override { return (runningMonth + marketingMonth) * MONTHLY_GRANDTED_MONEY; }
+    long long grantMoney() const override { return (runningMonth + marketingMonth) * MONTHLY_GRANTED_MONEY; }
 
     void print() const override
     {
