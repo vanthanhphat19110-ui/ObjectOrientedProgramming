@@ -135,29 +135,19 @@ class Project
 {
 protected:
     string projectName;
-    CurrencyFormatter *currencyFormatter;
 
 public:
     // Constructor.
-    Project(const string &projectName, CurrencyFormatter *currencyFormatter = nullptr) : projectName(projectName), currencyFormatter(currencyFormatter) {}
+    Project(const string &projectName) : projectName(projectName) {}
 
     // Virtual destructor.
     virtual ~Project() {}
 
-    // Setter.
-    void setCurrencyFormatter(CurrencyFormatter *currencyFormatter) { this->currencyFormatter = currencyFormatter; }
-
-    // Pure virtual functions.
+    // Getters.
+    string getProjectName() const { return projectName; }
+    virtual string getProjectType() const = 0;
+    virtual string getProjectDetails() const = 0;
     virtual long long grantMoney() const = 0;
-    virtual void print() const = 0;
-
-    // Method.
-    string formatMoney(long long money) const
-    {
-        if (currencyFormatter == nullptr)
-            return to_string(money);
-        return currencyFormatter->formatCurrency(money);
-    }
 };
 
 class Idea : public Project
@@ -168,20 +158,15 @@ private:
 
 public:
     // Constructor.
-    Idea(const string &projectName, int developingMonth, CurrencyFormatter *currencyFormatter = nullptr) : Project(projectName, currencyFormatter), developingMonth(developingMonth) {}
+    Idea(const string &projectName, int developingMonth) : Project(projectName), developingMonth(developingMonth) {}
 
     // Destructor.
     ~Idea() {}
 
     // Override pure virtual functions.
+    string getProjectType() const override { return "Ý tưởng"; }
+    string getProjectDetails() const override { return "Phát triển: " + to_string(developingMonth) + " tháng"; }
     long long grantMoney() const override { return developingMonth * MONTHLY_GRANTED_MONEY; }
-
-    void print() const override
-    {
-        cout << "Ý tưởng: " << projectName << ". "
-             << "Phát triển: " << developingMonth << " tháng. "
-             << "Kinh phí: " << formatMoney(grantMoney());
-    }
 };
 
 class Mvp : public Project
@@ -192,20 +177,126 @@ private:
 
 public:
     // Constructor.
-    Mvp(const string &projectName, int runningMonth, int marketingMonth, CurrencyFormatter *currencyFormatter = nullptr) : Project(projectName, currencyFormatter), runningMonth(runningMonth), marketingMonth(marketingMonth) {}
+    Mvp(const string &projectName, int runningMonth, int marketingMonth) : Project(projectName), runningMonth(runningMonth), marketingMonth(marketingMonth) {}
 
     // Destructor.
     ~Mvp() {}
 
     // Override pure virtual functions.
+    string getProjectType() const override { return "Sản phẩm"; }
+    string getProjectDetails() const override { return "Vận hành: " + to_string(runningMonth) + " tháng. " + "Marketing: " + to_string(marketingMonth) + " tháng"; }
     long long grantMoney() const override { return (runningMonth + marketingMonth) * MONTHLY_GRANTED_MONEY; }
+};
 
-    void print() const override
+class ProjectDisplayer
+{
+protected:
+    CurrencyFormatter *currencyFormatter;
+
+    static int utf8Length(const string &s)
     {
-        cout << "Sản phẩm: " << projectName << ". "
-             << "Vận hành: " << runningMonth << " tháng. "
-             << "Marketing: " << marketingMonth << " tháng. "
-             << "Kinh phí: " << formatMoney(grantMoney());
+        int len = 0;
+        for (unsigned char c : s)
+        {
+            if ((c & 0xC0) != 0x80)
+                len++;
+        }
+        return len;
+    }
+
+    static string padLeft(const string &s, int width)
+    {
+        int padding = width - utf8Length(s);
+        return (padding > 0 ? string(padding, ' ') : "") + s;
+    }
+
+    static string padRight(const string &s, int width)
+    {
+        int padding = width - utf8Length(s);
+        return s + (padding > 0 ? string(padding, ' ') : "");
+    }
+
+    string formatMoney(long long money) const
+    {
+        if (currencyFormatter == nullptr)
+            return to_string(money);
+        return currencyFormatter->formatCurrency(money);
+    }
+
+public:
+    // Constructor.
+    ProjectDisplayer(CurrencyFormatter *currencyFormatter = nullptr) : currencyFormatter(currencyFormatter) {}
+
+    // Virtual destructor.
+    virtual ~ProjectDisplayer() {}
+
+    // Setter.
+    void setCurrencyFormatter(CurrencyFormatter *currencyFormatter) { this->currencyFormatter = currencyFormatter; }
+
+    // Pure virtual function.
+    virtual void display(const vector<Project *> &projects) const = 0;
+};
+
+class LineDisplayer : public ProjectDisplayer
+{
+public:
+    // Constructor.
+    LineDisplayer(CurrencyFormatter *currencyFormatter = nullptr) : ProjectDisplayer(currencyFormatter) {}
+
+    // Destructor.
+    ~LineDisplayer() {}
+
+    // Override pure virtual function.
+    void display(const vector<Project *> &projects) const override
+    {
+        for (int i = 0; i < projects.size(); i++)
+        {
+            cout << i + 1 << ". "
+                 << projects[i]->getProjectType() << ": "
+                 << projects[i]->getProjectName() << ". "
+                 << projects[i]->getProjectDetails() << ". "
+                 << "Kinh phí: " << formatMoney(projects[i]->grantMoney()) << ".\n";
+        }
+    }
+};
+
+class TableDisplayer : public ProjectDisplayer
+{
+public:
+    // Constructor.
+    TableDisplayer(CurrencyFormatter *currencyFormatter = nullptr) : ProjectDisplayer(currencyFormatter) {}
+
+    // Destructor.
+    ~TableDisplayer() {}
+
+    // Override pure virtual function.
+    void display(const vector<Project *> &projects) const override
+    {
+        // Điều chỉnh độ rộng từng cột.
+        const int WIDTH_TYPE = 12;
+        const int WIDTH_NAME = 15;
+        const int WIDTH_DETAIL = 38;
+        const int WIDTH_MONEY = 16;
+
+        // In tiêu đề bảng.
+        cout << padRight("Loại dự án", WIDTH_TYPE) << " | "
+             << padRight("Tên dự án", WIDTH_NAME) << " | "
+             << padRight("Thông tin", WIDTH_DETAIL) << " | "
+             << padLeft("Kinh phí", WIDTH_MONEY) << "\n";
+
+        cout << string(WIDTH_TYPE, '-') << "-+-"
+             << string(WIDTH_NAME, '-') << "-+-"
+             << string(WIDTH_DETAIL, '-') << "-+-"
+             << string(WIDTH_MONEY, '-') << "\n";
+
+        // In từng dòng dữ liệu.
+        for (const Project *p : projects)
+        {
+            cout << padRight(p->getProjectType(), WIDTH_TYPE) << " | "
+                 << padRight(p->getProjectName(), WIDTH_NAME) << " | "
+                 << padRight(p->getProjectDetails(), WIDTH_DETAIL) << " | "
+                 << padLeft(formatMoney(p->grantMoney()), WIDTH_MONEY) << "\n";
+        }
     }
 };
 
@@ -215,58 +306,70 @@ int main()
     SetConsoleOutputCP(65001);
     SetConsoleCP(65001);
 
-    // Khởi tạo các bộ định dạng tiền tệ.
+    // Create formatters.
     CurrencyFormatter *VietnameseFormatter = new VNDFormatter();
     CurrencyFormatter *USADirectFormatter = new USDFormatter();
-    CurrencyFormatter *USAConvertedFormatter = new USDFormatter(25000);
+    CurrencyFormatter *USAConvertedFormatter = new USDFormatter(25000.0);
 
+    // Create line view modes.
+    ProjectDisplayer *DefaultLineView = new LineDisplayer(nullptr);
+    ProjectDisplayer *VietnameseLineView = new LineDisplayer(VietnameseFormatter);
+    ProjectDisplayer *USADirectLineView = new LineDisplayer(USADirectFormatter);
+    ProjectDisplayer *USAConvertedLineView = new LineDisplayer(USAConvertedFormatter);
+
+    // Create table view modes.
+    ProjectDisplayer *DefaultTableView = new TableDisplayer(nullptr);
+    ProjectDisplayer *VietnameseTableView = new TableDisplayer(VietnameseFormatter);
+    ProjectDisplayer *USADirectTableView = new TableDisplayer(USADirectFormatter);
+    ProjectDisplayer *USAConvertedTableView = new TableDisplayer(USAConvertedFormatter);
+
+    // Create projects.
     vector<Project *> projects = {
-        new Idea("SuperTech", 6, VietnameseFormatter),
-        new Mvp("FutureCar", 6, 3, VietnameseFormatter),
-        new Idea("VirtualHouse", 7, VietnameseFormatter),
-        new Idea("NightVision", 4, VietnameseFormatter),
-        new Mvp("SmartKey", 4, 5, VietnameseFormatter)};
+        new Idea("SuperTech", 6),
+        new Mvp("FutureCar", 6, 3),
+        new Idea("VirtualHouse", 7),
+        new Idea("NightVision", 4),
+        new Mvp("SmartKey", 4, 5)};
 
-    long long sum = 0;
-    for (Project *p : projects)
-        sum += p->grantMoney();
+    cout << "=== 01. DEFAULT LINE VIEW ===\n";
+    DefaultLineView->display(projects);
 
-    // 01. Hiển thị tiền tệ Việt Nam (VND).
-    cout << "=== 01. TIỀN TỆ VIỆT NAM (VND) ===\n";
-    for (int i = 0; i < projects.size(); i++)
-    {
-        cout << i + 1 << ". ";
-        projects[i]->print();
-        cout << ".\n";
-    }
-    cout << "Tổng tiền tài trợ: " << VietnameseFormatter->formatCurrency(sum) << ".\n\n";
+    cout << "=== 02. VIETNAMESE LINE VIEW ===\n";
+    VietnameseLineView->display(projects);
 
-    // 02. Hiển thị tiền tệ Mỹ (USD - không quy đổi tỷ giá).
-    cout << "=== 02. TIỀN TỆ MỸ (USD - KHÔNG QUY ĐỔI TỶ GIÁ) ===\n";
-    for (int i = 0; i < projects.size(); i++)
-    {
-        projects[i]->setCurrencyFormatter(USADirectFormatter);
-        cout << i + 1 << ". ";
-        projects[i]->print();
-        cout << ".\n";
-    }
-    cout << "Tổng tiền tài trợ: " << USADirectFormatter->formatCurrency(sum) << ".\n\n";
+    cout << "=== 03. USA DIRECT LINE VIEW ===\n";
+    USADirectLineView->display(projects);
 
-    // 03. Hiển thị tiền tệ Mỹ (USD - có quy đổi tỷ giá: 01 USD = 25,000 VND).
-    cout << "=== 03. TIỀN TỆ MỸ (USD - CÓ QUY ĐỔI TỶ GIÁ: 01 USD = 25,000 VND) ===\n";
-    for (int i = 0; i < projects.size(); i++)
-    {
-        projects[i]->setCurrencyFormatter(USAConvertedFormatter);
-        cout << i + 1 << ". ";
-        projects[i]->print();
-        cout << ".\n";
-    }
-    cout << "Tổng tiền tài trợ: " << USAConvertedFormatter->formatCurrency(sum) << ".\n";
+    cout << "=== 04. USA CONVERTED LINE VIEW ===\n";
+    USAConvertedLineView->display(projects);
 
-    // Giải phóng bộ nhớ.
+    cout << "=== 05. DEFAULT TABLE VIEW ===\n";
+    DefaultTableView->display(projects);
+
+    cout << "=== 06. VIETNAMESE TABLE VIEW ===\n";
+    VietnameseTableView->display(projects);
+
+    cout << "=== 07. USA DIRECT TABLE VIEW ===\n";
+    USADirectTableView->display(projects);
+
+    cout << "=== 08. USA CONVERTED TABLE VIEW ===\n";
+    USAConvertedTableView->display(projects);
+
+    // Free pointers.
     for (Project *p : projects)
         delete p;
     projects.clear();
+
+    delete DefaultLineView;
+    delete VietnameseLineView;
+    delete USADirectLineView;
+    delete USAConvertedLineView;
+
+    delete DefaultTableView;
+    delete VietnameseTableView;
+    delete USADirectTableView;
+    delete USAConvertedTableView;
+
     delete VietnameseFormatter;
     delete USADirectFormatter;
     delete USAConvertedFormatter;
