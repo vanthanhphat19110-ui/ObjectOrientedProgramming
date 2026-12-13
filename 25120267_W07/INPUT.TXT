@@ -1,0 +1,6 @@
+B02, Introduction to Algorithms, Cormen, 8, 2022, MIT Press, 4th Edition
+P01, The Rise of Crowdsourcing, Jeff Howe, 2, 2006, Wired Magazine
+T02, Face Recognition, Le Van Cuong, 1, 2020, HCMUS, Computer Science
+B01, Clean Code, Robert C. Martin, 7, 2008, Prentice Hall, 1st Edition
+P02, Deep Learning, Yann LeCun, 9, 2015, Nature
+T01, Web Crowdsourcing, Tran Van An, 3, 2012, HCMUS, Information Technology
