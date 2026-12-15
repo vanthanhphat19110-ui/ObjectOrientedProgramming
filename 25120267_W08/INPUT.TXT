@@ -1,0 +1,11 @@
+E102, Tai nghe Sony WH-CH520, 1250000, 10
+C30, Binh co Hue, 1000000, 2
+F0023, Cai tim Da Lat, 25000, 50, 31/12/2026
+E126, Loa SoundMax A-8900, 1750000, 5
+C980, Chen su Minh Trang, 50000, 30
+F0101, Banh mi Paris, 12000, 40, 20/12/2026
+E2035, Tai nghe Bluetooth JBL T450, 950000, 15
+C234, Binh hoa su Hoa Binh, 150000, 8
+F0105, Sua tuoi Vinamilk 1L, 38000, 24, 18/12/2026
+E2036, Laptop Dell Inspiron 15, 15000000, 3
+C157, Coc su cao cap Bat Trang, 75000, 20
