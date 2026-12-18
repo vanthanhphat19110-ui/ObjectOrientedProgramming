@@ -5,6 +5,7 @@
 #include <vector>
 #include <algorithm>
 #include <iomanip>
+#include <ctime>
 #include <map>
 using namespace std;
 
@@ -22,6 +23,15 @@ int DayNumber(Date t)
         m += 12;
     }
     return 365 * y + y / 4 - y / 100 + y / 400 + (153 * m - 457) / 5 + t.d - 306;
+}
+
+string trim(const string &s)
+{
+    size_t start = s.find_first_not_of(" \n\t\r");
+    if (start == string::npos)
+        return "";
+    size_t end = s.find_last_not_of(" \n\t\r");
+    return s.substr(start, end - start + 1);
 }
 
 string DotSeparator(string price)
@@ -171,15 +181,6 @@ class CSupermarket
 private:
     vector<CItem *> m_Items;
 
-    string trim(const string &s) const
-    {
-        size_t start = s.find_first_not_of(" \n\t\r");
-        if (start == string::npos)
-            return "";
-        size_t end = s.find_last_not_of(" \n\t\r");
-        return s.substr(start, end - start + 1);
-    }
-
 public:
     // Destructor.
     ~CSupermarket()
@@ -200,6 +201,7 @@ public:
         string line;
         while (getline(fin, line))
         {
+            line = trim(line);
             if (line.empty())
                 continue;
 
@@ -250,7 +252,7 @@ public:
             cout << i + 1 << ". " << *m_Items[i] << "\n";
     }
 
-    vector<CItem *> DealsToday(Date day)
+    vector<CItem *> DealsToday(Date day) const
     {
         vector<CItem *> deals;
         for (CItem *item : m_Items)
@@ -309,7 +311,7 @@ public:
                     }
                     else if (item->GetQuantity() < quantity)
                     {
-                        cout << code << ": khong du hang (con" << item->GetQuantity() << ")\n";
+                        cout << code << ": khong du hang (con " << item->GetQuantity() << ")\n";
                         break;
                     }
                     else
@@ -324,12 +326,13 @@ public:
                         cout << countSucess << ". " << item->GetCode() << ", "
                              << item->GetName() << ": " << quantity << " x " << DotSeparator(to_string(item->GetPrice()))
                              << " = " << DotSeparator(to_string(lineTotal)) << ", giam " << DotSeparator(to_string(lineDiscount)) << "\n";
+                        break;
                     }
                 }
             }
 
             if (!isFound)
-                cout << code << ": khong tim thay mat hang nay\n";
+                cout << code << ": khong co mat hang nay\n";
         }
 
         long long totalMoneyAfterDiscount = totalMoney - totalDiscount;
@@ -395,6 +398,56 @@ public:
 
 int main()
 {
-    cout << "Hello World.\n";
+    Date day = {19, 12, 2026};
+    CSupermarket mySupermarket;
+    mySupermarket.ReadFile("INPUT.TXT");
+
+    cout << "======================================= DANH SACH MAT HANG =======================================\n";
+    mySupermarket.Output();
+    cout << "\n";
+
+    cout << "======================================= KHUYEN MAI HOM NAY =======================================\n";
+    vector<CItem *> deals = mySupermarket.DealsToday(day);
+    for (int i = 0; i < deals.size(); i++)
+        cout << i + 1 << ". " << *deals[i] << " (giam " << DotSeparator(to_string(deals[i]->Discount(1, day))) << ")\n";
+    cout << "\n";
+
+    cout << "========================================== GIO HANG ==========================================\n";
+    cout << "Nhap gio hang (nhap dong trong de ket thuc):\n";
+
+    vector<pair<string, int>> cart;
+    string line;
+    while (getline(cin, line))
+    {
+        line = trim(line);
+        if (line.empty())
+            break;
+
+        stringstream ss(line);
+        string code;
+        int quantity;
+
+        if (ss >> code >> quantity)
+            cart.push_back({code, quantity});
+    }
+
+    cout << "========================================== HOA DON ==========================================\n";
+    mySupermarket.Checkout(cart, day);
+    cout << "\n";
+
+    cout << "======================================= MAT HANG DA HET =======================================\n";
+    vector<CItem *> outOfStock = mySupermarket.OutOfStock();
+    for (int i = 0; i < outOfStock.size(); i++)
+        cout << i + 1 << ". " << *outOfStock[i] << "\n";
+    cout << "\n";
+
+    cout << "======================================= MAT HANG QUA HAN =======================================\n";
+    mySupermarket.RemoveExpired(day);
+    cout << "\n";
+
+    cout << "======================================= THONG KE KHO HANG =======================================\n";
+    mySupermarket.Report();
+    cout << "\n";
+
     return 0;
 }
