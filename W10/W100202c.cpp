@@ -54,9 +54,6 @@ int main()
     Planet mars("Mars", 2, 1.52);
     CelestialBody *bodies[] = {&sun, &mercury, &earth, &mars};
     for (CelestialBody *body : bodies)
-    {
-        CelestialBody current = *body;
-        current.show();
-    }
+        body->show();
     return 0;
 }
